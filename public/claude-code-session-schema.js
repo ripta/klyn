@@ -11,8 +11,10 @@
 (function (root) {
     // Keys whose subtrees vary by tool or server, wherever they appear. Their
     // own path is recorded, but their insides are not, so a new MCP tool
-    // doesn't count as drift. Tool inputs (…tool_use].input) are opaque too.
+    // doesn't count as drift. Tool inputs are opaque too: `input` on a
+    // tool_use block and on a call-started row.
     const OPAQUE = new Set([
+        'input',
         'input_schema',
         'mcpMeta',
         'serverClassifierContext',
@@ -22,7 +24,7 @@
 
     function isOpaque(path) {
         const key = path.slice(path.lastIndexOf('.') + 1);
-        return OPAQUE.has(key) || /tool_use\]\.input$/.test(path);
+        return OPAQUE.has(key);
     }
 
     // Objects keyed by data (model IDs, file paths, tool use IDs). Their keys
