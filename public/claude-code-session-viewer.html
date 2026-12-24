@@ -981,10 +981,18 @@
                         return row.type === 'user'
                             ? h('div', { class: 'block' }, renderTagged(b.text))
                             : h('div', { class: 'block' }, markdown(b.text));
-                    case 'thinking':
-                        return h('details', { class: 'block fold' },
-                            h('summary', null, b.thinking ? 'thinking' : 'thinking (redacted)'),
-                            b.thinking ? clamp(markdown(b.thinking)) : null);
+                    case 'thinking': {
+                        const took = row.thinkingDurationMs != null ? ' · ' + fmtDuration(row.thinkingDurationMs) : '';
+                        if (b.thinking) {
+                            return h('details', { class: 'block fold' },
+                                h('summary', null, 'thinking' + took),
+                                clamp(markdown(b.thinking)));
+                        }
+                        // A row with thinkingDisplay set keeps only what the
+                        // session showed, so an empty block was not redacted.
+                        const why = row.thinkingDisplay ? 'text not recorded' : 'redacted';
+                        return h('div', { class: 'block label' }, `thinking (${why})` + took);
+                    }
                     case 'redacted_thinking':
                         return h('div', { class: 'block label' }, 'thinking (redacted)');
                     case 'tool_use':
