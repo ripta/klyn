@@ -1056,7 +1056,10 @@
             ],
             edited_text_file: (a) => [
                 headLine('File changed outside Claude', h('span', { class: 'mono' }, a.filename)),
-                a.snippet ? clamp(pre(a.snippet, 'box')) : null,
+                a.snippet ? clamp(pre(a.snippet, 'box')) : h('div', { class: 'muted' },
+                    'The change was not recorded.',
+                    a.rereadEntry && a.rereadEntry.contentLength != null
+                        ? ` The file is now ${a.rereadEntry.contentLength.toLocaleString()} characters long.` : ''),
             ],
             queued_command: (a) => [
                 headLine('Queued command', a.commandMode ? h('span', { class: 'muted' }, a.commandMode) : null),
@@ -1077,10 +1080,20 @@
                     clamp(pre((a.systemPrompt || []).join('\n\n'), 'box'))),
                 a.tools ? h('div', { class: 'block chips' }, a.tools.map((t) => chip(t.name))) : null,
             ],
-            deferred_tools_record: (a) => [
-                headLine('Deferred tools loaded'),
-                h('div', { class: 'chips' }, (a.entries || []).map((e) => chip(e.name))),
-            ],
+            deferred_tools_record: (a) => {
+                const entries = a.entries || [];
+                return [
+                    entries.length ? headLine('Deferred tools loaded') : null,
+                    entries.length ? h('div', { class: 'chips' }, entries.map((e) => chip(e.name))) : null,
+                    (a.toolInputCopies || []).map((c) => {
+                        const use = state.toolUses.get(c.id);
+                        return oneLine([
+                            ['tool input kept as', c.copy],
+                            ['for', use ? h('span', null, use.name + ' ', rowLink(use.n)) : h('span', { class: 'mono' }, c.id)],
+                        ]);
+                    }),
+                ];
+            },
         };
 
         // Attachments that add or remove names from a listing.
