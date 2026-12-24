@@ -691,6 +691,20 @@
 
         // ---------- markdown ----------
 
+        // Prompt text is full of paths like "~/.aws", and marked reads a pair
+        // of single tildes as strikethrough. Only ~~double tildes~~ count here.
+        if (window.marked) {
+            marked.use({
+                tokenizer: {
+                    del(src) {
+                        const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+                        if (!m) return undefined;
+                        return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+                    },
+                },
+            });
+        }
+
         function markdown(text, opts) {
             if (!window.marked || !window.DOMPurify) return pre(text);
             const html = DOMPurify.sanitize(marked.parse(text, { gfm: true, breaks: !!(opts && opts.breaks) }));
