@@ -956,13 +956,27 @@
             });
         }
 
+        // A chip for a permission decision worth noticing: a denial, or an
+        // approval the user gave by hand. Routine approvals show nothing.
+        function permissionChip(row) {
+            const d = row.permissionDecision;
+            if (!d) return null;
+            if (d.decision !== 'accept') {
+                const by = d.reasonCode || d.reasonType || d.source;
+                return chip('denied' + (by ? ' by ' + by : ''), 'bad');
+            }
+            if (/^user/.test(d.source || '')) return chip('approved by user' + (d.grantScope ? ' · ' + d.grantScope : ''));
+            return null;
+        }
+
         function renderToolResult(b, row) {
             const use = state.toolUses.get(b.tool_use_id);
             const head = h('div', { class: 'tool-head' },
                 h('span', null, '↳ result of '),
                 h('span', { class: 'tool-name' }, use ? use.name : 'tool'),
                 use ? rowLink(use.n) : h('span', { class: 'mono muted' }, b.tool_use_id || ''),
-                b.is_error ? chip('error', 'bad') : null);
+                b.is_error ? chip('error', 'bad') : null,
+                permissionChip(row));
             const tur = row.toolUseResult;
             const patch = tur && Array.isArray(tur.structuredPatch) && tur.structuredPatch.length ? patchView(tur.structuredPatch) : null;
             return h('div', { class: 'block tool result' + (b.is_error ? ' is-error' : '') },
