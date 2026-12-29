@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Layers</title>
+    <style>
+        :root {
+            --bg:          #fafaf9;
+            --panel:       #ffffff;
+            --panel-soft:  #f5f5f4;
+            --ink:         #1c1917;
+            --ink-soft:    #44403c;
+            --muted:       #78716c;
+            --rule:        #e7e5e4;
+            --rule-strong: #d6d3d1;
+            --accent:      #d97706;
+            --accent-soft: #fef3c7;
+            --accent-ring: rgba(217, 119, 6, 0.35);
+            --danger:      #b91c1c;
+            --danger-soft: #fee2e2;
+            --check-a:     #ffffff;
+            --check-b:     #e7e5e4;
+            --toggle-bg:     #e7e5e4;
+            --toggle-handle: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg:          #1a1a1a;
+            --panel:       #242424;
+            --panel-soft:  #2d2d2d;
+            --ink:         #e9ecef;
+            --ink-soft:    #c9ced3;
+            --muted:       #9aa0a6;
+            --rule:        #3a3a3a;
+            --rule-strong: #4a4a4a;
+            --accent:      #f59e0b;
+            --accent-soft: #3a2a08;
+            --accent-ring: rgba(245, 158, 11, 0.45);
+            --danger:      #f87171;
+            --danger-soft: #3a1818;
+            --check-a:     #2d2d2d;
+            --check-b:     #3a3a3a;
+            --toggle-bg:     #3a3a3a;
+            --toggle-handle: #e9ecef;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        button { font: inherit; color: inherit; cursor: pointer; }
+        :focus-visible { outline: 3px solid var(--accent-ring); outline-offset: 1px; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 20px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--rule);
+        }
+        .header-text { min-width: 0; }
+        h1 { font-size: 18px; font-weight: 600; }
+        .subtitle {
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .header-controls { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+        .file-button {
+            position: relative;
+            padding: 6px 14px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .file-button:focus-within { outline: 3px solid var(--accent-ring); }
+        /* Visually hidden, not display: none, so it stays keyboard reachable. */
+        .file-button input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .theme-toggle {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 60px;
+            height: 30px;
+            padding: 0 6px;
+            border: none;
+            border-radius: 15px;
+            background: var(--toggle-bg);
+        }
+        .theme-toggle::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            z-index: 1;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--toggle-handle);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+        [data-theme="dark"] .theme-toggle::before { transform: translateX(30px); }
+
+        .error, .notice { margin: 12px 20px 0; padding: 8px 12px; border-radius: 6px; }
+        .error { background: var(--danger-soft); color: var(--danger); }
+        .notice { background: var(--accent-soft); color: var(--ink-soft); }
+
+        .dropzone {
+            margin: auto;
+            padding: 48px 64px;
+            border: 2px dashed var(--rule-strong);
+            border-radius: 8px;
+            color: var(--ink-soft);
+            text-align: center;
+        }
+        .dropzone p + p { margin-top: 8px; color: var(--muted); }
+        body.dragging .dropzone,
+        body.dragging .stage { background: var(--accent-soft); border-color: var(--accent); }
+
+        .layout {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+        }
+        .stage { min-width: 0; min-height: 0; padding: 20px; }
+        .fit {
+            width: 100%;
+            height: 100%;
+            container-type: size;
+            display: grid;
+            place-items: center;
+        }
+        /* pointer-events: none keeps file drops and link clicks out of the frame. */
+        #canvas {
+            display: block;
+            width: min(100cqw, 100cqh * var(--ratio, 1));
+            aspect-ratio: var(--ratio, 1);
+            border: 0;
+            pointer-events: none;
+            background: repeating-conic-gradient(var(--check-b) 0 25%, var(--check-a) 0 50%) 0 0 / 20px 20px;
+        }
+
+        .rail {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: var(--panel);
+            border-left: 1px solid var(--rule);
+        }
+        .rail-section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            padding: 14px 16px 10px;
+            border-bottom: 1px solid var(--rule);
+        }
+        h2 {
+            flex: 1;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .link-button {
+            border: none;
+            background: none;
+            color: var(--accent);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .layers { flex: 1; overflow-y: auto; list-style: none; padding: 6px; }
+        .layer { display: flex; align-items: center; border-radius: 6px; }
+        .layer:hover { background: var(--panel-soft); }
+        .layer label {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 4px 7px calc(10px + var(--depth) * 18px);
+            cursor: pointer;
+        }
+        .layer input { accent-color: var(--accent); flex-shrink: 0; }
+        /* Not set on the page: a color-scheme mismatch makes the frame opaque. */
+        [data-theme="dark"] .layer input { color-scheme: dark; }
+        .layer .name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .layer input:not(:checked) ~ .name { color: var(--muted); }
+        .kind { color: var(--muted); font-size: 12px; }
+        .only {
+            margin-right: 6px;
+            padding: 2px 9px;
+            border: 1px solid var(--rule-strong);
+            border-radius: 999px;
+            background: var(--panel-soft);
+            color: var(--ink-soft);
+            font-size: 12px;
+        }
+        .only[aria-pressed="true"] {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--ink);
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            }
+            .rail { border-left: none; border-top: 1px solid var(--rule); }
+            .stage { padding: 12px; }
+            .page-header { padding: 10px 12px; }
+            .dropzone { margin: auto 12px; padding: 32px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="page-header">
+        <div class="header-text">
+            <h1>SVG Layers</h1>
+            <p class="subtitle" id="subtitle">Show and hide the layers of an SVG</p>
+        </div>
+        <div class="header-controls">
+            <label class="file-button">
+                Open SVG
+                <input type="file" id="fileInput" accept=".svg,image/svg+xml">
+            </label>
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+                <span aria-hidden="true">☀️</span>
+                <span aria-hidden="true">🌙</span>
+            </button>
+        </div>
+    </header>
+
+    <p class="error" id="error" role="alert" hidden></p>
+    <p class="notice" id="notice" hidden></p>
+
+    <div class="dropzone" id="dropzone">
+        <p>Open a layered SVG, or drop one anywhere on this page.</p>
+        <p>The file stays in your browser.</p>
+    </div>
+
+    <main class="layout" id="layout" hidden>
+        <section class="stage" aria-label="Preview">
+            <div class="fit">
+                <!-- No allow-scripts: a loaded SVG can't run code. allow-same-origin
+                     lets this page reach in to toggle layers. -->
+                <iframe id="canvas" title="SVG preview" sandbox="allow-same-origin" tabindex="-1" inert></iframe>
+            </div>
+        </section>
+        <aside class="rail">
+            <header class="rail-section-header">
+                <h2 id="layerCount">Layers</h2>
+                <button class="link-button" id="showAll">Show all</button>
+                <button class="link-button" id="hideAll">Hide all</button>
+            </header>
+            <ul class="layers" id="layers"></ul>
+        </aside>
+    </main>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const XLINK_NS = 'http://www.w3.org/1999/xlink';
+        const INKSCAPE_NS = 'http://www.inkscape.org/namespaces/inkscape';
+        const SHAPES = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'foreignObject']);
+        const RENDERED = new Set([...SHAPES, 'g', 'svg', 'a', 'switch', 'use', 'image']);
+
+        // The CSP stops a loaded SVG from fetching anything over the network.
+        const FRAME_HTML = `<!DOCTYPE html>
+            <meta http-equiv="Content-Security-Policy"
+                content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
+            <style>
+                /* !important, since a loaded SVG's own CSS applies to this page too. */
+                html, body {
+                    display: block !important;
+                    margin: 0 !important;
+                    height: 100% !important;
+                    overflow: hidden !important;
+                }
+            </style>
+            <body></body>`;
+
+        const frame = $('canvas');
+        const frameReady = new Promise((resolve) => {
+            frame.addEventListener('load', resolve, { once: true });
+        });
+        frame.srcdoc = FRAME_HTML;
+
+        // Document order, so later entries paint on top.
+        let layers = [];
+        // While one layer is soloed: that layer, and the visibility to go back to.
+        let solo = null;
+        let loadId = 0;
+
+        const hrefOf = (el) => el.getAttribute('href') ?? el.getAttributeNS(XLINK_NS, 'href') ?? '';
+        const isInkscapeLayer = (el) => el.getAttributeNS(INKSCAPE_NS, 'groupmode') === 'layer';
+        const renderedChildren = (el) => [...el.children].filter(
+            (c) => c.namespaceURI === SVG_NS && RENDERED.has(c.localName));
+        const isDisplayed = (el) => frame.contentWindow.getComputedStyle(el).display !== 'none';
+
+        function layerName(el, index) {
+            const title = [...el.children].find((c) => c.localName === 'title');
+            return el.getAttributeNS(INKSCAPE_NS, 'label')
+                || el.getAttribute('data-name')
+                || title?.textContent.trim()
+                || el.id
+                || `${el.localName} ${index + 1}`;
+        }
+
+        // Collects what a layer draws, following <use> references.
+        function scanContent(el, found = { formats: new Set(), vector: false }, seen = new Set()) {
+            if (seen.has(el)) return found;
+            seen.add(el);
+            if (el.localName === 'image') {
+                const mime = /^data:image\/([\w.-]+)/i.exec(hrefOf(el).trim());
+                found.formats.add(mime ? mime[1].toUpperCase() : 'linked image');
+            } else if (el.localName === 'use') {
+                const ref = hrefOf(el).trim();
+                const target = ref.startsWith('#') && el.ownerDocument.getElementById(ref.slice(1));
+                if (target) scanContent(target, found, seen);
+            } else if (SHAPES.has(el.localName)) {
+                found.vector = true;
+            } else {
+                for (const child of renderedChildren(el)) scanContent(child, found, seen);
+            }
+            return found;
+        }
+
+        function describeKind({ formats, vector }) {
+            return [...formats, ...(vector ? ['vector'] : [])].join(' + ') || 'empty';
+        }
+
+        function findLayers(root) {
+            // Step through a lone wrapper group to reach the real layers.
+            let parent = root;
+            for (;;) {
+                const kids = renderedChildren(parent);
+                const [only] = kids;
+                const isWrapper = kids.length === 1 && only.localName === 'g'
+                    && !isInkscapeLayer(only) && isDisplayed(only) && renderedChildren(only).length > 0;
+                if (!isWrapper) break;
+                parent = only;
+            }
+
+            const found = [];
+            const add = (el, index, parentLayer) => {
+                const layer = {
+                    el,
+                    parent: parentLayer,
+                    depth: parentLayer ? parentLayer.depth + 1 : 0,
+                    name: layerName(el, index),
+                    content: scanContent(el),
+                    visible: isDisplayed(el),
+                };
+                // Used to show a layer again. A layer the file hides needs an override.
+                layer.shownDisplay = layer.visible
+                    ? [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]
+                    : ['inline', 'important'];
+                found.push(layer);
+                if (isInkscapeLayer(el)) {
+                    renderedChildren(el).filter(isInkscapeLayer).forEach((c, i) => add(c, i, layer));
+                }
+            };
+            renderedChildren(parent).forEach((el, i) => add(el, i, null));
+            return found;
+        }
+
+        function isWithin(layer, ancestor) {
+            for (let l = layer; l; l = l.parent) if (l === ancestor) return true;
+            return false;
+        }
+
+        function refresh() {
+            for (const layer of layers) {
+                if (layer.visible) layer.el.style.setProperty('display', ...layer.shownDisplay);
+                else layer.el.style.setProperty('display', 'none', 'important');
+                layer.checkbox.checked = layer.visible;
+                layer.onlyButton.setAttribute('aria-pressed', String(solo?.layer === layer));
+            }
+            const shown = layers.filter((l) => l.visible).length;
+            $('layerCount').textContent = `Layers (${shown} of ${layers.length} on)`;
+        }
+
+        function setAll(visible) {
+            solo = null;
+            for (const layer of layers) layer.visible = visible;
+            refresh();
+        }
+
+        function toggleSolo(layer) {
+            if (solo?.layer === layer) {
+                layers.forEach((l, i) => { l.visible = solo.before[i]; });
+                solo = null;
+            } else {
+                solo = { layer, before: solo?.before ?? layers.map((l) => l.visible) };
+                for (const l of layers) l.visible = isWithin(l, layer) || isWithin(layer, l);
+            }
+            refresh();
+        }
+
+        function buildRow(layer) {
+            const row = document.createElement('li');
+            row.className = 'layer';
+            row.style.setProperty('--depth', layer.depth);
+
+            const label = document.createElement('label');
+            layer.checkbox = document.createElement('input');
+            layer.checkbox.type = 'checkbox';
+            layer.checkbox.addEventListener('change', () => {
+                solo = null;
+                layer.visible = layer.checkbox.checked;
+                refresh();
+            });
+            const name = document.createElement('span');
+            name.className = 'name';
+            name.textContent = name.title = layer.name;
+            const kind = document.createElement('span');
+            kind.className = 'kind';
+            kind.textContent = describeKind(layer.content);
+            label.append(layer.checkbox, name, kind);
+
+            layer.onlyButton = document.createElement('button');
+            layer.onlyButton.className = 'only';
+            layer.onlyButton.textContent = 'Only';
+            layer.onlyButton.setAttribute('aria-label', `Show only ${layer.name}`);
+            layer.onlyButton.addEventListener('click', () => toggleSolo(layer));
+
+            row.append(label, layer.onlyButton);
+            return row;
+        }
+
+        // Top layer first, with sublayers under their parent.
+        function listOrder(parent = null) {
+            return layers.filter((l) => l.parent === parent).reverse()
+                .flatMap((l) => [l, ...listOrder(l)]);
+        }
+
+        // Scaling needs a viewBox, so derive one when the file has none.
+        function ensureViewBox(svg) {
+            const box = svg.viewBox.baseVal;
+            if (box && box.width > 0 && box.height > 0) return box;
+            const absolute = (name) => /^\s*[\d.]+(e[+-]?\d+)?\s*(px|pt|pc|mm|cm|in)?\s*$/i.test(svg.getAttribute(name) ?? '');
+            let rect = { x: 0, y: 0, width: 0, height: 0 };
+            if (absolute('width') && absolute('height')) {
+                rect.width = svg.width.baseVal.value;
+                rect.height = svg.height.baseVal.value;
+            }
+            if (!(rect.width > 0 && rect.height > 0)) rect = svg.getBBox();
+            if (!(rect.width > 0 && rect.height > 0)) rect = { x: 0, y: 0, width: 300, height: 150 };
+            svg.setAttribute('viewBox', `${rect.x} ${rect.y} ${rect.width} ${rect.height}`);
+            return rect;
+        }
+
+        function summarize() {
+            const top = layers.filter((l) => !l.parent);
+            const hasRaster = top.some((l) => l.content.formats.size);
+            const hasVector = top.some((l) => l.content.vector);
+            if (hasRaster && hasVector) return 'raster and vector';
+            if (hasRaster) return 'all raster';
+            return hasVector ? 'all vector' : 'nothing drawn';
+        }
+
+        function parseSvg(text) {
+            const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+            const problem = doc.querySelector('parsererror');
+            if (problem) {
+                // Chrome and Safari put the message itself in a <div>, inside boilerplate.
+                const detail = (problem.querySelector('div') ?? problem).textContent.trim().slice(0, 300);
+                throw new Error(`Not valid SVG: ${detail}`);
+            }
+            const root = doc.documentElement;
+            if (root.namespaceURI !== SVG_NS || root.localName !== 'svg') {
+                throw new Error('The file has no <svg> root element.');
+            }
+            return root;
+        }
+
+        function render(text, name) {
+            const parsed = parseSvg(text);
+
+            // The frame must be laid out before styles and boxes can be measured.
+            $('dropzone').hidden = true;
+            $('layout').hidden = false;
+
+            const svg = frame.contentDocument.importNode(parsed, true);
+            frame.contentDocument.body.replaceChildren(svg);
+            const box = ensureViewBox(svg);
+            for (const side of ['width', 'height']) svg.style.setProperty(side, '100%', 'important');
+            svg.style.setProperty('display', 'block', 'important');
+            frame.style.setProperty('--ratio', box.width / box.height);
+
+            solo = null;
+            layers = findLayers(svg);
+            $('layers').replaceChildren(...listOrder().map(buildRow));
+            refresh();
+
+            $('subtitle').textContent = `${name} · ${layers.length} ${layers.length === 1 ? 'layer' : 'layers'}, ${summarize()}`;
+            document.title = `${name} - SVG Layers`;
+
+            const linked = [...svg.querySelectorAll('image')]
+                .filter((el) => hrefOf(el).trim() && !/^\s*data:/i.test(hrefOf(el))).length;
+            $('notice').hidden = linked === 0;
+            $('notice').textContent = `Images linked from outside the file are not loaded (${linked}). Embed them to see them here.`;
+        }
+
+        async function load(name, readText) {
+            const id = ++loadId;
+            $('error').hidden = true;
+            try {
+                const [text] = await Promise.all([readText(), frameReady]);
+                if (id === loadId) render(text, name);
+            } catch (err) {
+                if (id !== loadId) return;
+                $('error').textContent = `Could not open ${name}: ${err.message}`;
+                $('error').hidden = false;
+            }
+        }
+
+        const openFile = (file) => load(file.name, () => file.text());
+
+        $('fileInput').addEventListener('change', (e) => {
+            const [file] = e.target.files;
+            if (file) openFile(file);
+            e.target.value = '';
+        });
+        $('showAll').addEventListener('click', () => setAll(true));
+        $('hideAll').addEventListener('click', () => setAll(false));
+
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            document.body.classList.add('dragging');
+        });
+        window.addEventListener('dragleave', (e) => {
+            if (!e.relatedTarget) document.body.classList.remove('dragging');
+        });
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            document.body.classList.remove('dragging');
+            const [file] = e.dataTransfer.files;
+            if (file) openFile(file);
+        });
+
+        const from = new URLSearchParams(location.search).get('from');
+        if (from) {
+            load(from.split(/[?#]/)[0].split('/').pop() || from, async () => {
+                const res = await fetch(from);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.text();
+            });
+        }
+
+        const root = document.documentElement;
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+        const applyTheme = () => {
+            const theme = localStorage.getItem('theme') || (systemDark.matches ? 'dark' : 'light');
+            if (theme === 'dark') root.setAttribute('data-theme', 'dark');
+            else root.removeAttribute('data-theme');
+        };
+        applyTheme();
+        systemDark.addEventListener('change', applyTheme);
+        $('themeToggle').addEventListener('click', () => {
+            localStorage.setItem('theme', root.hasAttribute('data-theme') ? 'light' : 'dark');
+            applyTheme();
+        });
+    </script>
+</body>
+</html>
