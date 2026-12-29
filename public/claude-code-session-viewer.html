@@ -577,11 +577,16 @@
         const META_TYPES = new Set([
             'mode', 'permission-mode', 'ai-title', 'agent-name', 'last-prompt', 'atis-latch',
             'file-history-snapshot', 'file-history-delta', 'cost-state', 'queue-operation', 'summary',
+            'session-owner', 'derived-from', 'tools-used', 'call-started', 'data-flow-records',
+            'api-request', 'api-request-blob', 'api-request-route', 'api-request-shape',
         ]);
 
         const state = {
             rows: [],            // { n, raw, data, error }
             toolUses: new Map(), // tool_use id -> { name, n }
+            requests: new Map(), // api-request id -> row number
+            blobs: new Map(),    // api-request-blob hash -> row number
+            shapes: new Map(),   // api-request-shape hash -> row number
             mode: 'friendly',
         };
 
@@ -685,6 +690,20 @@
         }
 
         // ---------- markdown ----------
+
+        // Prompt text is full of paths like "~/.aws", and marked reads a pair
+        // of single tildes as strikethrough. Only ~~double tildes~~ count here.
+        if (window.marked) {
+            marked.use({
+                tokenizer: {
+                    del(src) {
+                        const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+                        if (!m) return undefined;
+                        return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+                    },
+                },
+            });
+        }
 
         function markdown(text, opts) {
             if (!window.marked || !window.DOMPurify) return pre(text);
@@ -956,13 +975,27 @@
             });
         }
 
+        // A chip for a permission decision worth noticing: a denial, or an
+        // approval the user gave by hand. Routine approvals show nothing.
+        function permissionChip(row) {
+            const d = row.permissionDecision;
+            if (!d) return null;
+            if (d.decision !== 'accept') {
+                const by = d.reasonCode || d.reasonType || d.source;
+                return chip('denied' + (by ? ' by ' + by : ''), 'bad');
+            }
+            if (/^user/.test(d.source || '')) return chip('approved by user' + (d.grantScope ? ' · ' + d.grantScope : ''));
+            return null;
+        }
+
         function renderToolResult(b, row) {
             const use = state.toolUses.get(b.tool_use_id);
             const head = h('div', { class: 'tool-head' },
                 h('span', null, '↳ result of '),
                 h('span', { class: 'tool-name' }, use ? use.name : 'tool'),
                 use ? rowLink(use.n) : h('span', { class: 'mono muted' }, b.tool_use_id || ''),
-                b.is_error ? chip('error', 'bad') : null);
+                b.is_error ? chip('error', 'bad') : null,
+                permissionChip(row));
             const tur = row.toolUseResult;
             const patch = tur && Array.isArray(tur.structuredPatch) && tur.structuredPatch.length ? patchView(tur.structuredPatch) : null;
             return h('div', { class: 'block tool result' + (b.is_error ? ' is-error' : '') },
@@ -978,13 +1011,21 @@
             return content.map((b) => {
                 switch (b.type) {
                     case 'text':
-                        return row.type === 'user'
+                        return (row.type === 'user' || row.role === 'user')
                             ? h('div', { class: 'block' }, renderTagged(b.text))
                             : h('div', { class: 'block' }, markdown(b.text));
-                    case 'thinking':
-                        return h('details', { class: 'block fold' },
-                            h('summary', null, b.thinking ? 'thinking' : 'thinking (redacted)'),
-                            b.thinking ? clamp(markdown(b.thinking)) : null);
+                    case 'thinking': {
+                        const took = row.thinkingDurationMs != null ? ' · ' + fmtDuration(row.thinkingDurationMs) : '';
+                        if (b.thinking) {
+                            return h('details', { class: 'block fold' },
+                                h('summary', null, 'thinking' + took),
+                                clamp(markdown(b.thinking)));
+                        }
+                        // A row with thinkingDisplay set keeps only what the
+                        // session showed, so an empty block was not redacted.
+                        const why = row.thinkingDisplay ? 'text not recorded' : 'redacted';
+                        return h('div', { class: 'block label' }, `thinking (${why})` + took);
+                    }
                     case 'redacted_thinking':
                         return h('div', { class: 'block label' }, 'thinking (redacted)');
                     case 'tool_use':
@@ -1002,12 +1043,84 @@
 
         function renderUser(row) {
             const parts = renderContentBlocks(row.message && row.message.content, row);
+            if (row.invokedSkill) parts.unshift(h('div', { class: 'label' }, 'skill ', h('b', null, row.invokedSkill.name)));
             if (row.isMeta) parts.unshift(h('div', { class: 'label' }, 'meta message (not shown to the user)'));
             return parts;
         }
 
         function renderAssistant(row) {
-            return renderContentBlocks(row.message && row.message.content, row);
+            const parts = renderContentBlocks(row.message && row.message.content, row);
+            const req = state.requests.get(row.requestRef);
+            if (req) parts.push(h('div', { class: 'label' }, 'reply to request ', rowLink(req)));
+            return parts;
+        }
+
+        // ---------- API request rows ----------
+
+        // A known row as a link, or the start of the hash when the row is not
+        // in this file.
+        function hashLink(map, hash) {
+            const n = map.get(hash);
+            return n ? rowLink(n) : h('span', { class: 'mono muted' }, String(hash).slice(0, 12));
+        }
+
+        function renderApiRequest(r) {
+            const p = r.params || {};
+            const tail = r.tail || [];
+            return [
+                oneLine([
+                    ['request to', p.model || '?'],
+                    ...(p.output_config && p.output_config.effort ? [['effort', p.output_config.effort]] : []),
+                    ...(p.thinking ? [['thinking', [p.thinking.type, p.thinking.display].filter(Boolean).join(', ')]] : []),
+                    ...(r.querySource ? [['source', r.querySource]] : []),
+                    ...(r.shapeHash ? [['prompt and tools', hashLink(state.shapes, r.shapeHash)]] : []),
+                ]),
+                tail.length ? h('div', { class: 'oneline' },
+                    h('span', { class: 'k' }, 'new messages '),
+                    tail.map((hash, i) => [i ? ' ' : '', hashLink(state.blobs, hash)])) : null,
+            ];
+        }
+
+        // The message is a copy of content other rows already show, so it
+        // starts folded.
+        function renderApiBlob(r) {
+            const m = r.message || {};
+            const count = Array.isArray(m.content) ? plural(m.content.length, 'block') : 'text';
+            return h('details', { class: 'fold' },
+                h('summary', null, `${m.role || 'unknown'} message as sent · ${count}`),
+                renderContentBlocks(m.content, { role: m.role }));
+        }
+
+        function renderApiShape(r) {
+            const shape = r.shape || {};
+            const system = shape.system || [];
+            const tools = shape.tools || [];
+            return [
+                headLine('Prompt and tools', h('span', { class: 'muted' }, plural(tools.length, 'tool'))),
+                h('details', { class: 'block fold' },
+                    h('summary', null, 'system prompt (' + plural(system.length, 'part') + ')'),
+                    clamp(pre(system.map((b) => b.text || '').join('\n\n'), 'box'))),
+                tools.length ? h('div', { class: 'block chips' }, tools.map((t) => chip(t.name))) : null,
+            ];
+        }
+
+        function renderCallStarted(r) {
+            const use = state.toolUses.get(r.toolUseId);
+            return h('div', { class: 'block tool' },
+                h('div', { class: 'tool-head' },
+                    h('span', null, 'started '),
+                    h('span', { class: 'tool-name' }, r.name || 'tool'),
+                    use ? rowLink(use.n) : h('span', { class: 'mono muted' }, r.toolUseId || '')),
+                toolInput(r.name, r.input));
+        }
+
+        function renderDataFlow(r) {
+            const records = r.records || [];
+            const names = records.map((x) => x.mcp_tool_name || x.tool_name).filter(Boolean);
+            return [
+                oneLine([['data flow', plural(records.length, 'record')], ...(r.snapshot ? [['snapshot', 'yes']] : [])]),
+                names.length ? h('div', { class: 'chips' }, names.map((n) => chip(n))) : null,
+            ];
         }
 
         function headLine(title, ...rest) {
@@ -1034,7 +1147,10 @@
             ],
             edited_text_file: (a) => [
                 headLine('File changed outside Claude', h('span', { class: 'mono' }, a.filename)),
-                a.snippet ? clamp(pre(a.snippet, 'box')) : null,
+                a.snippet ? clamp(pre(a.snippet, 'box')) : h('div', { class: 'muted' },
+                    'The change was not recorded.',
+                    a.rereadEntry && a.rereadEntry.contentLength != null
+                        ? ` The file is now ${a.rereadEntry.contentLength.toLocaleString()} characters long.` : ''),
             ],
             queued_command: (a) => [
                 headLine('Queued command', a.commandMode ? h('span', { class: 'muted' }, a.commandMode) : null),
@@ -1055,10 +1171,20 @@
                     clamp(pre((a.systemPrompt || []).join('\n\n'), 'box'))),
                 a.tools ? h('div', { class: 'block chips' }, a.tools.map((t) => chip(t.name))) : null,
             ],
-            deferred_tools_record: (a) => [
-                headLine('Deferred tools loaded'),
-                h('div', { class: 'chips' }, (a.entries || []).map((e) => chip(e.name))),
-            ],
+            deferred_tools_record: (a) => {
+                const entries = a.entries || [];
+                return [
+                    entries.length ? headLine('Deferred tools loaded') : null,
+                    entries.length ? h('div', { class: 'chips' }, entries.map((e) => chip(e.name))) : null,
+                    (a.toolInputCopies || []).map((c) => {
+                        const use = state.toolUses.get(c.id);
+                        return oneLine([
+                            ['tool input kept as', c.copy],
+                            ['for', use ? h('span', null, use.name + ' ', rowLink(use.n)) : h('span', { class: 'mono' }, c.id)],
+                        ]);
+                    }),
+                ];
+            },
         };
 
         // Attachments that add or remove names from a listing.
@@ -1152,7 +1278,7 @@
             'permission-mode': (r) => oneLine([['permission mode', r.permissionMode]]),
             'ai-title': (r) => oneLine([['title', r.aiTitle]]),
             'agent-name': (r) => oneLine([['agent name', r.agentName]]),
-            'last-prompt': (r) => oneLine([['last prompt', r.lastPrompt]]),
+            'last-prompt': (r) => oneLine([['last prompt', r.lastPrompt ?? '(none)']]),
             'atis-latch': (r) => oneLine([['atis', r.atis === '' ? '(empty)' : r.atis]]),
             'file-history-snapshot': (r) => {
                 const files = Object.keys((r.snapshot && r.snapshot.trackedFileBackups) || {});
@@ -1170,6 +1296,22 @@
                 typeof r.content === 'string' ? renderTagged(r.content) : null,
             ],
             summary: (r) => oneLine([['summary', r.summary]]),
+            'api-request': renderApiRequest,
+            'api-request-blob': renderApiBlob,
+            'api-request-shape': renderApiShape,
+            'api-request-route': (r) => oneLine([['provider', r.provider], ['credential', r.credential]]),
+            'session-owner': (r) => oneLine([
+                ['account', h('span', { class: 'mono' }, r.accountUuid)],
+                ['organization', h('span', { class: 'mono' }, r.organizationUuid)],
+                ...(r.via ? [['via', r.via]] : []),
+            ]),
+            'derived-from': (r) => (r.sessions || []).map((x) => oneLine([
+                ['derived from', h('span', { class: 'mono' }, x.id)],
+                ...(x.via ? [['via', x.via]] : []),
+            ])),
+            'tools-used': (r) => h('div', { class: 'chips' }, (r.tools || []).map((t) => chip(t))),
+            'call-started': renderCallStarted,
+            'data-flow-records': renderDataFlow,
         };
 
         // ---------- text view ----------
@@ -1488,6 +1630,9 @@
             }
             const rows = [];
             const toolUses = new Map();
+            const requests = new Map();
+            const blobs = new Map();
+            const shapes = new Map();
             let n = 0;
             for (const raw of text.split(/\r?\n/)) {
                 if (!raw.trim()) continue;
@@ -1500,6 +1645,9 @@
                     if (Array.isArray(content)) {
                         for (const b of content) if (b && b.type === 'tool_use') toolUses.set(b.id, { name: b.name, n });
                     }
+                    if (data.type === 'api-request' && data.id) requests.set(data.id, n);
+                    if (data.type === 'api-request-blob' && data.hash) blobs.set(data.hash, n);
+                    if (data.type === 'api-request-shape' && data.shapeHash) shapes.set(data.shapeHash, n);
                 } catch (err) {
                     rows.push({ n, raw, error: err.message });
                 }
@@ -1510,6 +1658,9 @@
             }
             state.rows = rows;
             state.toolUses = toolUses;
+            state.requests = requests;
+            state.blobs = blobs;
+            state.shapes = shapes;
             document.title = file.name + ' · Claude Code Sessions';
             $('fileInfo').textContent = file.name;
             $('dropzone').hidden = true;
