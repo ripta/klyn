@@ -2,6 +2,7 @@
 #
 # - There is no install step because package.json has no dependencies.
 # - The deploy guards on the trigger, since a PR's $BRANCH_NAME is its own branch.
+# - tools/deploy.sh reads the app key itself, since the PR account has no access to it.
 # - The bucket also holds files from outside this repo, so never sync deletions.
 
 steps:
@@ -13,9 +14,9 @@ steps:
   - id: Deploy
     name: 'gcr.io/google.com/cloudsdktool/google-cloud-cli:slim'
     entrypoint: 'bash'
-    secretEnv: ['APP_PRIVATE_KEY']
     env:
       - 'APP_ID=2176292'
+      - 'APP_KEY_SECRET=projects/$PROJECT_ID/secrets/beermaid-app-key/versions/latest'
       - 'COMMIT_SHA=$COMMIT_SHA'
       - 'LOG_URL=https://console.cloud.google.com/cloud-build/builds;region=$LOCATION/$BUILD_ID?project=$PROJECT_ID'
     args:
@@ -29,7 +30,5 @@ steps:
 
 timeout: 600s
 
-availableSecrets:
-  secretManager:
-    - versionName: projects/$PROJECT_ID/secrets/beermaid-app-key/versions/latest
-      env: 'APP_PRIVATE_KEY'
+options:
+  logging: CLOUD_LOGGING_ONLY

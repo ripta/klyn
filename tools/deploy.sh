@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Sync public/ to the assets bucket, and record it as a GitHub deployment.
-# Runs in Cloud Build, from the repo root. Needs APP_ID, APP_PRIVATE_KEY,
+# Runs in Cloud Build, from the repo root. Needs APP_ID, APP_KEY_SECRET,
 # COMMIT_SHA, and LOG_URL.
 #
 # A GitHub failure only warns. It must not stop the site from deploying.
@@ -29,11 +29,12 @@ request() {
 
 # Prints a token that can only write deployments, and only on this repo.
 mint_token() {
-  local now unsigned sig jwt install
+  local key now unsigned sig jwt install
+  key=$(gcloud secrets versions access "$APP_KEY_SECRET") || return
   now=$(date +%s)
   unsigned=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
   unsigned+=.$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' "$((now - 60))" "$((now + 540))" "$APP_ID" | b64url)
-  sig=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign <(printf '%s\n' "$APP_PRIVATE_KEY") | b64url) || return
+  sig=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign <(printf '%s\n' "$key") | b64url) || return
   jwt=$unsigned.$sig
   install=$(request "$jwt" GET "/repos/$owner/$repo/installation" | field id) || return
   request "$jwt" POST "/app/installations/$install/access_tokens" \
