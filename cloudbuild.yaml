@@ -1,0 +1,11 @@
+# GCB CI for klyn. Triggers klyn-pr and klyn-main, us-central1.
+#
+# - There is no install step because package.json has no dependencies.
+
+steps:
+  - id: Test
+    name: 'node:26-trixie'
+    entrypoint: 'npm'
+    args: ['test']
+
+timeout: 600s
