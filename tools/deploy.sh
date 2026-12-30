@@ -16,7 +16,8 @@ site=https://r8y.page/
 
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 # Quiet, because curl has already reported a failed request.
-field() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1" 2>/dev/null; }
+# The Cloud SDK image has perl, but no jq or python3.
+field() { perl -MJSON::PP -e 'print decode_json(join "", <STDIN>)->{$ARGV[0]} // exit 1' "$1" 2>/dev/null; }
 
 # request TOKEN METHOD PATH [JSON]
 request() {
