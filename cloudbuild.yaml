@@ -1,11 +1,26 @@
 # GCB CI for klyn. Triggers klyn-pr and klyn-main, us-central1.
 #
 # - There is no install step because package.json has no dependencies.
+# - The deploy guards on the trigger, since a PR's $BRANCH_NAME is its own branch.
+# - The bucket also holds files from outside this repo, so never sync deletions.
 
 steps:
   - id: Test
     name: 'node:26-trixie'
     entrypoint: 'npm'
     args: ['test']
+
+  - id: Deploy
+    name: 'gcr.io/google.com/cloudsdktool/google-cloud-cli:slim'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+        if [[ "$TRIGGER_NAME" != "klyn-main" ]]; then
+          exit 0
+        fi
+        gcloud storage rsync --checksums-only --recursive \
+          public gs://assets-05.object.dc-04.armada.routed.cloud/
 
 timeout: 600s
