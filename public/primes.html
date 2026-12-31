@@ -1,9 +1,14 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ring of primes</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1180px;background:#06101a;color:#e1f5ff;font:15px system-ui;padding:3vw}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small,output{font:12px monospace;letter-spacing:1px;color:#79dbec}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;margin:6px 0 18px;font-weight:500}button,input{color:inherit;background:#0e2030;border:1px solid #294456;border-radius:9px;padding:10px 13px;font:inherit;cursor:pointer}button:hover,button:focus-visible{border-color:#ffca79;color:#ffca79}button.active{background:#a1e6fa;color:#071622}main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;margin:18px 0}article{background:radial-gradient(circle,#153c53,#081725 70%);border:1px solid #254051;border-radius:24px;padding:14px}svg{display:block;width:100%;color:#c3ebff}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}#grid button{padding:5px;font:13px monospace;color:#93d9f3}#grid button svg{pointer-events:none}#grid button:nth-child(16){grid-column:2}#grid button[aria-pressed=false]{opacity:.36}#grid button:hover svg,#grid button:focus-visible svg{color:#ffca79}p,details{color:#a3bdcd;line-height:1.55}footer{border-top:1px solid #244050;padding-top:15px}summary{cursor:pointer}input{width:15em;cursor:text;font:14px monospace}button:disabled{opacity:.35;cursor:default}@media(max-width:760px){main{grid-template-columns:1fr}button{padding:9px;font-size:13px}header nav{margin-bottom:6px}}
-#controls nav{justify-content:flex-end;margin-top:10px}#play{min-width:76px;background:#a1e6fa;color:#071622}@media(max-width:520px){#controls label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}#tick{width:0;flex:1;min-width:0}}
+:root{color-scheme:light;--bg:#f4f8fb;--ink:#0d2433;--label:#0b6478;--btn:#ffffff;--btnline:#b7cad6;--hot:#b45309;--act:#0e5a78;--actink:#ffffff;--glow:#ffffff;--art:#dcebf3;--artline:#c3d5e0;--glyph:#12506f;--gridink:#1d5f7f;--muted:#456072;--rule:#cbdae3;--disc:#cfe6f3;--discline:#3b86b8;--guide:#9dbccd;--ring:#12506f;--marker:#ea580c;--gold:#c27803}
+[data-theme=dark]{color-scheme:dark;--bg:#06101a;--ink:#e1f5ff;--label:#79dbec;--btn:#0e2030;--btnline:#294456;--hot:#ffca79;--act:#a1e6fa;--actink:#071622;--glow:#153c53;--art:#081725;--artline:#254051;--glyph:#c3ebff;--gridink:#93d9f3;--muted:#a3bdcd;--rule:#244050;--disc:#204761;--discline:#70b9ed;--guide:#38617a;--ring:#bfeaff;--marker:#ff982f;--gold:#ffcb71}
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;background:var(--bg);color:var(--ink);font:15px system-ui;padding:3vw}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small,output{font:12px monospace;letter-spacing:1px;color:var(--label)}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;margin:6px 0 18px;font-weight:500}button,input{color:inherit;background:var(--btn);border:1px solid var(--btnline);border-radius:9px;padding:10px 13px;font:inherit;cursor:pointer}button:hover,button:focus-visible{border-color:var(--hot);color:var(--hot)}button.active{background:var(--act);color:var(--actink)}main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;margin:18px 0}article{background:radial-gradient(circle,var(--glow),var(--art) 70%);border:1px solid var(--artline);border-radius:24px;padding:14px}svg{display:block;width:100%;color:var(--glyph)}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}#grid button{padding:5px;font:13px monospace;color:var(--gridink)}#grid button svg{pointer-events:none}#grid button:nth-child(16){grid-column:2}#grid button[aria-pressed=false]{opacity:.36}#grid button:hover svg,#grid button:focus-visible svg{color:var(--hot)}p,details{color:var(--muted);line-height:1.55}footer{border-top:1px solid var(--rule);padding-top:15px}summary{cursor:pointer}input{width:15em;cursor:text;font:14px monospace}button:disabled{opacity:.35;cursor:default}@media(max-width:760px){main{grid-template-columns:1fr}button{padding:9px;font-size:13px}header nav{margin-bottom:6px}}
+#controls nav{justify-content:flex-end;margin-top:10px}#play{min-width:76px;background:var(--act);color:var(--actink)}@media(max-width:520px){#controls label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}#tick{width:0;flex:1;min-width:0}}
+#themeToggle{position:relative;display:flex;align-items:center;justify-content:space-between;width:60px;height:30px;padding:0 6px;border-radius:15px;font-size:13px}
+#themeToggle::before{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--act);transition:transform .3s}
+[data-theme=dark] #themeToggle::before{transform:translateX(30px)}
 </style>
-<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=source>Original wheel</button><button id=trace>Layer study</button><button id=model>Experiment</button></nav></header>
+<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=source>Original wheel</button><button id=trace>Layer study</button><button id=model>Experiment</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
 <div id=controls hidden><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav></div>
 <main><article><div id=art></div><nav><button id=zoom></button><output id=status></output><button id=save>Save SVG ↓</button></nav></article>
 <section><nav><small>17 LAYERS</small><div><button id=all>All</button> <button id=none>None</button> <button id=build>Build up</button></div></nav>
@@ -33,7 +38,7 @@ const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" str
 const layer=i=>i===15?dot(1273,325,39)+dot(1521,182,39):`<path d="${paths[i]}"/>`
 const original='<g transform="scale(4.79) translate(-439 -393)" stroke-width="2.1"><path d="M388 378V364L427 341M413 349L422 364M439 333V379M439 350L452 341 478 356 476 371 492 363M456 364L465 379M491 379V394H473M413 378L405 393 414 408M388 423L427 401M388 423L401 431M422 423H456L464 438 452 446A15 15 0 0 0 426 446M456 423L465 408M453 401L491 423 478 430"/><circle cx="491" cy="423" r="15"/>'+dot(388,364,8)+dot(388,423,8)+'</g>'
 let mode='trace',wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
-const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} ${2*r} ${2*r}" color="#c3ebff" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`
+const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} ${2*r} ${2*r}" color="var(--glyph)" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`
 function turn(i){return mode==='model'?Number(t%BigInt(P[i]))*360/P[i]:0}
 function piece(i){
 if(i===0)return mode==='model' && t%2n===1n ? dot(0,0,39) : ''
@@ -68,21 +73,21 @@ let rings='',parts=''
 P.forEach((p,i)=>{
 let b=$('grid').children[i],highlight=i===hot
 b.setAttribute('aria-pressed',on[i]);b.disabled=mode==='source'
-b.innerHTML=svg(445,'<circle r="410" stroke="#38617a" stroke-width="10"/><g stroke-width="18">'+piece(i)+'</g>')+p
-if(on[i])parts+=`<g color="${highlight?'#ffca79':'#c3ebff'}">${piece(i)}</g>`
+b.innerHTML=svg(445,'<circle r="410" stroke="var(--guide)" stroke-width="10"/><g stroke-width="18">'+piece(i)+'</g>')+p
+if(on[i])parts+=`<g color="${highlight?'var(--hot)':'var(--glyph)'}">${piece(i)}</g>`
 if(!wheel)return
 let r=96+i*15.6
 if(mode==='model')rings+='<g class="rotor">'
-rings+=`<g color="${highlight?'#ffca79':'#bfeaff'}" opacity="${!on[i]?.06:highlight||i===16?1:.32}" stroke-width="1.3"><circle r="${r}" opacity=".45"/>`
+rings+=`<g color="${highlight?'var(--hot)':'var(--ring)'}" opacity="${!on[i]?.06:highlight||i===16?1:.32}" stroke-width="1.3"><circle r="${r}" opacity=".45"/>`
 for(let k=0;k<p;k++)rings+=`<circle transform="rotate(${k*360/p})" cy="${r}" r="7.4" fill="currentColor" fill-opacity=".28"/>`
 rings+='</g>'
-if(mode==='model'&&on[i])rings+=`<g color="#ff982f" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="#ff982f" stroke-width="2.6" fill="none"/>`
+if(mode==='model'&&on[i])rings+=`<g color="var(--marker)" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="var(--marker)" stroke-width="2.6" fill="none"/>`
 if(mode==='model')rings+='</g>'
 })
 if(mode==='source')parts=original
-if(wheel&&mode==='model')rings+='<path d="M-10 360H10" stroke="#ffcb71" stroke-width="4"/>'
+if(wheel&&mode==='model')rings+='<path d="M-10 360H10" stroke="var(--gold)" stroke-width="4"/>'
 let n=wheel?370:455
-$('art').innerHTML=svg(n,rings+`<g transform="scale(${wheel?.208:1})"><circle r="417" stroke="#70b9ed" stroke-width="11" fill="#204761" fill-opacity=".65"/><g opacity=".16" stroke-width="26">${parts}</g>${parts}</g>`)
+$('art').innerHTML=svg(n,rings+`<g transform="scale(${wheel?.208:1})"><circle r="417" stroke="var(--discline)" stroke-width="11" fill="var(--disc)" fill-opacity=".65"/><g opacity=".16" stroke-width="26">${parts}</g>${parts}</g>`)
 rotors=$('art').querySelectorAll('.rotor')
 moveRings()
 $('status').textContent=mode==='source'?'FIRST IMAGE':hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
@@ -108,6 +113,13 @@ function step(d){phase=0;t=t+d<0n?0n:t+d;$('tick').value=t;render()}
 $('tick').oninput=e=>{stop();phase=0;e.target.value=e.target.value.replace(/\D/g,'');t=BigInt(e.target.value);render()}
 $('next').onclick=()=>{startTime=performance.now();step(1n)};$('prev').onclick=()=>{startTime=performance.now();step(-1n)}
 $('play').onclick=()=>{let running=$('play').textContent==='Pause';stop();if(!running){$('play').textContent='Pause';startTime=performance.now()-phase*1000;frame=requestAnimationFrame(animate)}}
-$('save').onclick=()=>{let a=document.createElement('a'),s=$('art').firstChild.cloneNode(true);s.style.background='#081725';a.href=URL.createObjectURL(new Blob([s.outerHTML],{type:'image/svg+xml'}));a.download='primes-'+mode+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+// A saved file has no stylesheet, so swap each variable for its current color.
+const resolve=s=>{let c=getComputedStyle(root);return s.replace(/var\((--\w+)\)/g,(_,v)=>c.getPropertyValue(v).trim())}
+$('save').onclick=()=>{let a=document.createElement('a'),s=$('art').firstChild.cloneNode(true);s.style.background='var(--art)';a.href=URL.createObjectURL(new Blob([resolve(s.outerHTML)],{type:'image/svg+xml'}));a.download='primes-'+mode+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const root=document.documentElement,systemDark=matchMedia('(prefers-color-scheme: dark)')
+function applyTheme(){if((localStorage.getItem('theme')||(systemDark.matches?'dark':'light'))==='dark')root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme')}
+systemDark.addEventListener('change',applyTheme)
+$('themeToggle').onclick=()=>{localStorage.setItem('theme',root.hasAttribute('data-theme')?'light':'dark');applyTheme()}
+applyTheme()
 select('trace')
 </script></html>
