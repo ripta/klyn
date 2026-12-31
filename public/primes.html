@@ -17,25 +17,26 @@
 <footer><details><summary>How it works</summary><p>The glyph is a stack of 17 layers. Each layer belongs to one prime, from 2 to 59. Each prime also has a ring around the glyph, with that many dots. The ring for 2 is innermost and the ring for 59 is outermost.</p><p>The clock counts in ticks. On each tick, the orange marker on every ring moves one dot clockwise. The marker for prime p is back at the bottom every p ticks, so its position is the tick number mod p.</p><p>Each layer turns with its marker. The layer for 5 makes a fifth of a turn per tick, and the layer for 59 makes a fifty-ninth. The layer for 2 is a center dot that shows on odd ticks and hides on even ticks.</p><p>The layer shapes are hand-drawn, and pairing each one with a prime is a design choice. The primes only set how far each layer turns.</p><p>Small rings repeat quickly and large rings repeat slowly. Because the ring sizes are different primes, all the markers return to the bottom together only after 2 × 3 × 5 × … × 59 ticks. That is 1,922,760,350,154,212,639,070 ticks. Until then, no combination of marker positions repeats.</p></details></footer>
 <script>
 const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59],$=id=>document.getElementById(id)
-const paths=[
-'','M1459 432L1521 468 1583 432M1521 468V540',
-'M1583 432A72 72 0 0 1 1459 504',
-'M1521 325V396M1459 504L1397 540M1583 504L1645 540',
-'M1356 468L1397 396M1604 325L1645 396M1521 611H1604',
-'M1397 396L1438 325M1645 396L1686 468M1438 611H1521',
-'M1335 576L1397 540M1645 540L1707 576M1521 611V682',
-'M1273 468H1356M1686 468H1769M1438 611L1397 683',
-'M1335 289A72 72 0 0 1 1335 361M1335 575A72 72 0 0 1 1335 647M1707 575A72 72 0 0 1 1769 539',
-'M1335 361A72 72 0 0 1 1273 397M1273 539A72 72 0 0 1 1335 575M1459 718A72 72 0 0 1 1521 682',
-'M1273 325L1335 361M1707 361L1769 325M1273 611L1335 575M1707 575L1769 611',
-'M1397 254L1459 218M1645 253L1707 289M1335 647L1397 683M1583 718L1645 682',
-'M1273 468V539M1769 397V468',
-'M1273 325V397M1459 218L1521 182M1707 289L1769 325M1769 539V611',
-'M1769 325V397M1707 647L1769 611M1459 718L1521 754',
+// Coordinates are relative to the center of the glyph.
+const paths=['',
+'M-62 -36L0 0L62 -36M0 0V72',
+'M124 -72A143 143 0 1 1 -124 -72',
+'M0 -72V-214',
+'M83 -143L165 0H248',
+'M-83 -143L-165 0H-248',
+'M-62 36L-248 143',
+'M-83 143H83M0 143V214',
+'M107 -185A214 214 0 0 1 107 185',
+'M-248 -143V0',
+'M-41 72L-124 215',
+'M124 -215L248 -143L186 -107',
+'M-62 -107L-124 -215',
+'M124 72L248 143',
+'M0 180V286',
 '',
-'M1459 218A72 72 0 1 1 1583 218M1335 647A72 72 0 1 1 1273 539M1583 718A72 72 0 1 1 1459 718']
+'M-62 -250A72 72 0 1 1 62 -250M-186 179A72 72 0 1 1 -248 71M62 250A72 72 0 1 1 -62 250']
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`
-const layer=i=>i===15?dot(1273,325,39)+dot(1521,182,39):`<path d="${paths[i]}"/>`
+const layer=i=>i===15?dot(-248,-143,39)+dot(0,-286,39):`<path d="${paths[i]}"/>`
 const presets=[
 ['Start',0n,'every marker is at the bottom'],
 ['First tick',1n,'every marker has moved one dot'],
@@ -47,7 +48,7 @@ const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} $
 function turn(i){return Number(t%BigInt(P[i]))*360/P[i]}
 function piece(i){
 if(i===0)return t%2n===1n ? dot(0,0,39) : ''
-return `<g transform="rotate(${turn(i)}) translate(-1521 -468)">${layer(i)}</g>`}
+return `<g transform="rotate(${turn(i)})">${layer(i)}</g>`}
 let frame=0, phase=0, startTime=0, rotors=[]
 function moveRings(){
  const distance=Math.min(phase,1-phase)
