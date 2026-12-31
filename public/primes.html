@@ -3,18 +3,18 @@
 :root{color-scheme:light;--bg:#f4f8fb;--ink:#0d2433;--label:#0b6478;--btn:#ffffff;--btnline:#b7cad6;--hot:#b45309;--act:#0e5a78;--actink:#ffffff;--glow:#ffffff;--art:#dcebf3;--artline:#c3d5e0;--glyph:#12506f;--gridink:#1d5f7f;--muted:#456072;--rule:#cbdae3;--disc:#cfe6f3;--discline:#3b86b8;--guide:#9dbccd;--ring:#12506f;--marker:#ea580c;--gold:#c27803}
 [data-theme=dark]{color-scheme:dark;--bg:#06101a;--ink:#e1f5ff;--label:#79dbec;--btn:#0e2030;--btnline:#294456;--hot:#ffca79;--act:#a1e6fa;--actink:#071622;--glow:#153c53;--art:#081725;--artline:#254051;--glyph:#c3ebff;--gridink:#93d9f3;--muted:#a3bdcd;--rule:#244050;--disc:#204761;--discline:#70b9ed;--guide:#38617a;--ring:#bfeaff;--marker:#ff982f;--gold:#ffcb71}
 *{box-sizing:border-box}body{margin:auto;max-width:1180px;background:var(--bg);color:var(--ink);font:15px system-ui;padding:3vw}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small,output{font:12px monospace;letter-spacing:1px;color:var(--label)}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;margin:6px 0 18px;font-weight:500}button,input{color:inherit;background:var(--btn);border:1px solid var(--btnline);border-radius:9px;padding:10px 13px;font:inherit;cursor:pointer}button:hover,button:focus-visible{border-color:var(--hot);color:var(--hot)}button.active{background:var(--act);color:var(--actink)}main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;margin:18px 0}article{background:radial-gradient(circle,var(--glow),var(--art) 70%);border:1px solid var(--artline);border-radius:24px;padding:14px}svg{display:block;width:100%;color:var(--glyph)}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}#grid button{padding:5px;font:13px monospace;color:var(--gridink)}#grid button svg{pointer-events:none}#grid button:nth-child(16){grid-column:2}#grid button[aria-pressed=false]{opacity:.36}#grid button:hover svg,#grid button:focus-visible svg{color:var(--hot)}p,details{color:var(--muted);line-height:1.55}footer{border-top:1px solid var(--rule);padding-top:15px}summary{cursor:pointer}input{width:15em;cursor:text;font:14px monospace}button:disabled{opacity:.35;cursor:default}@media(max-width:760px){main{grid-template-columns:1fr}button{padding:9px;font-size:13px}header nav{margin-bottom:6px}}
-#controls nav{justify-content:flex-end;margin-top:10px}#play{min-width:76px;background:var(--act);color:var(--actink)}@media(max-width:520px){#controls label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}#tick{width:0;flex:1;min-width:0}}
+#controls nav{justify-content:flex-end;margin-top:10px}#presets button{padding:6px 10px;font-size:13px}#play{min-width:76px;background:var(--act);color:var(--actink)}@media(max-width:520px){#controls label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}#tick{width:0;flex:1;min-width:0}}
 #themeToggle{position:relative;display:flex;align-items:center;justify-content:space-between;width:60px;height:30px;padding:0 6px;border-radius:15px;font-size:13px}
 #themeToggle::before{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--act);transition:transform .3s}
 [data-theme=dark] #themeToggle::before{transform:translateX(30px)}
 </style>
-<header><div><small>17 PRIMES, 17 LAYERS, ONE GLYPH</small><h1>Ring of primes</h1></div><nav><button id=alternate>Alternate glyph</button><button id=layers>Layers</button><button id=model>Clock</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
-<div id=controls hidden><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav></div>
+<header><div><small>17 PRIMES, 17 LAYERS, ONE GLYPH</small><h1>Ring of primes</h1></div><nav><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
+<div id=controls><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav><nav id=presets aria-label="Tick presets"></nav></div>
 <main><article><div id=art></div><nav><button id=zoom></button><output id=status></output><button id=save>Save SVG ↓</button></nav></article>
 <section><nav><small>17 LAYERS</small><div><button id=all>All</button> <button id=none>None</button> <button id=build>Build up</button></div></nav>
-<div id=grid></div><p id=hint></p>
+<div id=grid></div><p>Each tile is one layer of the glyph, labeled with its prime. Hover to highlight a layer, or tap to toggle it.</p><p>Press Play to advance one tick per second. Each layer turns by its own amount on every tick. Choose Show rings to see the marker that drives each layer. A marker at the gold line means the tick is divisible by that prime.</p>
 </section></main>
-<footer><details><summary>How it works</summary><p>The glyph is a stack of 17 layers. Each layer belongs to one prime, from 2 to 59. Each prime also has a ring around the glyph, with that many dots. The ring for 2 is innermost and the ring for 59 is outermost.</p><p>The clock counts in ticks. On each tick, the orange marker on every ring moves one dot clockwise. The marker for prime p is back at the bottom every p ticks, so its position is the tick number mod p.</p><p>Each layer turns with its marker. The layer for 5 makes a fifth of a turn per tick, and the layer for 59 makes a fifty-ninth. The layer for 2 is a center dot that shows on odd ticks and hides on even ticks.</p><p>Small rings repeat quickly and large rings repeat slowly. Because the ring sizes are different primes, all the markers return to the bottom together only after 2 × 3 × 5 × … × 59 ticks. That is 1,922,760,350,154,212,639,070 ticks. Until then, no combination of marker positions repeats.</p></details></footer>
+<footer><details><summary>How it works</summary><p>The glyph is a stack of 17 layers. Each layer belongs to one prime, from 2 to 59. Each prime also has a ring around the glyph, with that many dots. The ring for 2 is innermost and the ring for 59 is outermost.</p><p>The clock counts in ticks. On each tick, the orange marker on every ring moves one dot clockwise. The marker for prime p is back at the bottom every p ticks, so its position is the tick number mod p.</p><p>Each layer turns with its marker. The layer for 5 makes a fifth of a turn per tick, and the layer for 59 makes a fifty-ninth. The layer for 2 is a center dot that shows on odd ticks and hides on even ticks.</p><p>The layer shapes are hand-drawn, and pairing each one with a prime is a design choice. The primes only set how far each layer turns.</p><p>Small rings repeat quickly and large rings repeat slowly. Because the ring sizes are different primes, all the markers return to the bottom together only after 2 × 3 × 5 × … × 59 ticks. That is 1,922,760,350,154,212,639,070 ticks. Until then, no combination of marker positions repeats.</p></details></footer>
 <script>
 const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59],$=id=>document.getElementById(id)
 const paths=[
@@ -36,12 +36,17 @@ const paths=[
 'M1459 218A72 72 0 1 1 1583 218M1335 647A72 72 0 1 1 1273 539M1583 718A72 72 0 1 1 1459 718']
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`
 const layer=i=>i===15?dot(1273,325,39)+dot(1521,182,39):`<path d="${paths[i]}"/>`
-const alternate='<g transform="scale(4.79) translate(-439 -393)" stroke-width="2.1"><path d="M388 378V364L427 341M413 349L422 364M439 333V379M439 350L452 341 478 356 476 371 492 363M456 364L465 379M491 379V394H473M413 378L405 393 414 408M388 423L427 401M388 423L401 431M422 423H456L464 438 452 446A15 15 0 0 0 426 446M456 423L465 408M453 401L491 423 478 430"/><circle cx="491" cy="423" r="15"/>'+dot(388,364,8)+dot(388,423,8)+'</g>'
-let mode='layers',wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
+const presets=[
+['Start',0n,'every marker is at the bottom'],
+['First tick',1n,'every marker has moved one dot'],
+['2×3×5',30n,'the three innermost markers are at the bottom'],
+['2×3×…×13',30030n,'the six innermost markers are at the bottom'],
+['One before repeat',P.reduce((a,p)=>a*BigInt(p),1n)-1n,'every marker is one dot short of the bottom']]
+let wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
 const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} ${2*r} ${2*r}" color="var(--glyph)" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`
-function turn(i){return mode==='model'?Number(t%BigInt(P[i]))*360/P[i]:0}
+function turn(i){return Number(t%BigInt(P[i]))*360/P[i]}
 function piece(i){
-if(i===0)return mode==='model' && t%2n===1n ? dot(0,0,39) : ''
+if(i===0)return t%2n===1n ? dot(0,0,39) : ''
 return `<g transform="rotate(${turn(i)}) translate(-1521 -468)">${layer(i)}</g>`}
 let frame=0, phase=0, startTime=0, rotors=[]
 function moveRings(){
@@ -72,40 +77,34 @@ function render(){
 let rings='',parts=''
 P.forEach((p,i)=>{
 let b=$('grid').children[i],highlight=i===hot
-b.setAttribute('aria-pressed',on[i]);b.disabled=mode==='alternate'
+b.setAttribute('aria-pressed',on[i])
 b.innerHTML=svg(445,'<circle r="410" stroke="var(--guide)" stroke-width="10"/><g stroke-width="18">'+piece(i)+'</g>')+p
 if(on[i])parts+=`<g color="${highlight?'var(--hot)':'var(--glyph)'}">${piece(i)}</g>`
 if(!wheel)return
 let r=96+i*15.6
-if(mode==='model')rings+='<g class="rotor">'
-rings+=`<g color="${highlight?'var(--hot)':'var(--ring)'}" opacity="${!on[i]?.06:highlight||i===16?1:.32}" stroke-width="1.3"><circle r="${r}" opacity=".45"/>`
+rings+=`<g class="rotor"><g color="${highlight?'var(--hot)':'var(--ring)'}" opacity="${!on[i]?.06:highlight||i===16?1:.32}" stroke-width="1.3"><circle r="${r}" opacity=".45"/>`
 for(let k=0;k<p;k++)rings+=`<circle transform="rotate(${k*360/p})" cy="${r}" r="7.4" fill="currentColor" fill-opacity=".28"/>`
 rings+='</g>'
-if(mode==='model'&&on[i])rings+=`<g color="var(--marker)" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="var(--marker)" stroke-width="2.6" fill="none"/>`
-if(mode==='model')rings+='</g>'
+if(on[i])rings+=`<g color="var(--marker)" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="var(--marker)" stroke-width="2.6" fill="none"/>`
+rings+='</g>'
 })
-if(mode==='alternate')parts=alternate
-if(wheel&&mode==='model')rings+='<path d="M-10 360H10" stroke="var(--gold)" stroke-width="4"/>'
+if(wheel)rings+='<path d="M-10 360H10" stroke="var(--gold)" stroke-width="4"/>'
 let n=wheel?370:455
 $('art').innerHTML=svg(n,rings+`<g transform="scale(${wheel?.208:1})"><circle r="417" stroke="var(--discline)" stroke-width="11" fill="var(--disc)" fill-opacity=".65"/><g opacity=".16" stroke-width="26">${parts}</g>${parts}</g>`)
 rotors=$('art').querySelectorAll('.rotor')
 moveRings()
-$('status').textContent=mode==='alternate'?'ALTERNATE GLYPH':hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
+$('status').textContent=hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
 $('zoom').textContent=wheel?'Enlarge glyph':'Show rings'
+presets.forEach(([,n],i)=>$('presets').children[i].classList.toggle('active',t===n))
 }
 P.forEach((p,i)=>{let b=document.createElement('button');b.title='Layer '+(i+1)+' · Prime '+p
 b.onclick=()=>{stop();on[i]=!on[i];render()}
-b.onpointerenter=()=>{if(mode!=='alternate'){hot=i;render()}}
+b.onpointerenter=()=>{hot=i;render()}
 b.onpointerleave=()=>{hot=-1;render()}
 $('grid').append(b)})
 function stop(){cancelAnimationFrame(frame);frame=0;clearInterval(timer);$('play').textContent='Play';$('build').textContent='Build up'}
-function select(m){stop();phase=0;mode=m;wheel=m!=='layers';hot=-1;on.fill(true)
-for(let k of ['alternate','layers','model'])$(k).classList.toggle('active',m===k)
-for(let k of ['all','none','build'])$(k).disabled=m==='alternate'
-$('controls').hidden=m!=='model'
-$('hint').textContent=m==='alternate'?'This glyph is one fixed drawing, so it has no layers to toggle and does not change with the clock. Each ring around it has a prime number of dots, from 2 on the innermost ring to 59 on the outermost.':m==='layers'?'Each tile is one layer of the glyph, labeled with its prime. Hover to highlight a layer, or tap to toggle it. The layer for 2 is empty here because its dot only shows on odd clock ticks.':'Press Play to advance one tick per second. On each tick, every orange marker moves one dot clockwise and its layer turns with it. A marker at the gold line means the tick is divisible by that prime. At tick 0, all the markers are there.'
-render()}
-for(let m of ['alternate','layers','model'])$(m).onclick=()=>select(m)
+function go(n){stop();phase=0;t=n;$('tick').value=t;render()}
+presets.forEach(([name,n,title])=>{let b=document.createElement('button');b.textContent=name;b.title='Tick '+n+': '+title;b.onclick=()=>go(n);$('presets').append(b)})
 $('zoom').onclick=()=>{wheel=!wheel;render()}
 for(let k of ['all','none'])$(k).onclick=()=>{stop();on.fill(k==='all');render()}
 $('build').onclick=()=>{let running=$('build').textContent==='Pause';stop();if(running)return;on.fill(false);render();let i=0;$('build').textContent='Pause';timer=setInterval(()=>{on[i++]=true;render();if(i===17)stop()},390)}
@@ -115,11 +114,11 @@ $('next').onclick=()=>{startTime=performance.now();step(1n)};$('prev').onclick=(
 $('play').onclick=()=>{let running=$('play').textContent==='Pause';stop();if(!running){$('play').textContent='Pause';startTime=performance.now()-phase*1000;frame=requestAnimationFrame(animate)}}
 // A saved file has no stylesheet, so swap each variable for its current color.
 const resolve=s=>{let c=getComputedStyle(root);return s.replace(/var\((--\w+)\)/g,(_,v)=>c.getPropertyValue(v).trim())}
-$('save').onclick=()=>{let a=document.createElement('a'),s=$('art').firstChild.cloneNode(true);s.style.background='var(--art)';a.href=URL.createObjectURL(new Blob([resolve(s.outerHTML)],{type:'image/svg+xml'}));a.download='primes-'+mode+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('save').onclick=()=>{let a=document.createElement('a'),s=$('art').firstChild.cloneNode(true);s.style.background='var(--art)';a.href=URL.createObjectURL(new Blob([resolve(s.outerHTML)],{type:'image/svg+xml'}));a.download='primes-'+t+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const root=document.documentElement,systemDark=matchMedia('(prefers-color-scheme: dark)')
 function applyTheme(){if((localStorage.getItem('theme')||(systemDark.matches?'dark':'light'))==='dark')root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme')}
 systemDark.addEventListener('change',applyTheme)
 $('themeToggle').onclick=()=>{localStorage.setItem('theme',root.hasAttribute('data-theme')?'light':'dark');applyTheme()}
 applyTheme()
-select('layers')
+go(0n)
 </script></html>
