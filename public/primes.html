@@ -1,0 +1,113 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ring of primes</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;background:#06101a;color:#e1f5ff;font:15px system-ui;padding:3vw}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small,output{font:12px monospace;letter-spacing:1px;color:#79dbec}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;margin:6px 0 18px;font-weight:500}button,input{color:inherit;background:#0e2030;border:1px solid #294456;border-radius:9px;padding:10px 13px;font:inherit;cursor:pointer}button:hover,button:focus-visible{border-color:#ffca79;color:#ffca79}button.active{background:#a1e6fa;color:#071622}main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;margin:18px 0}article{background:radial-gradient(circle,#153c53,#081725 70%);border:1px solid #254051;border-radius:24px;padding:14px}svg{display:block;width:100%;color:#c3ebff}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}#grid button{padding:5px;font:13px monospace;color:#93d9f3}#grid button svg{pointer-events:none}#grid button:nth-child(16){grid-column:2}#grid button[aria-pressed=false]{opacity:.36}#grid button:hover svg,#grid button:focus-visible svg{color:#ffca79}p,details{color:#a3bdcd;line-height:1.55}footer{border-top:1px solid #244050;padding-top:15px}summary{cursor:pointer}input{width:15em;cursor:text;font:14px monospace}button:disabled{opacity:.35;cursor:default}@media(max-width:760px){main{grid-template-columns:1fr}button{padding:9px;font-size:13px}header nav{margin-bottom:6px}}
+#controls nav{justify-content:flex-end;margin-top:10px}#play{min-width:76px;background:#a1e6fa;color:#071622}@media(max-width:520px){#controls label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}#tick{width:0;flex:1;min-width:0}}
+</style>
+<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=source>Original wheel</button><button id=trace>Layer study</button><button id=model>Experiment</button></nav></header>
+<div id=controls hidden><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav></div>
+<main><article><div id=art></div><nav><button id=zoom></button><output id=status></output><button id=save>Save SVG ↓</button></nav></article>
+<section><nav><small>17 LAYERS</small><div><button id=all>All</button> <button id=none>None</button> <button id=build>Build up</button></div></nav>
+<div id=grid></div><p id=hint></p>
+</section></main>
+<footer><details><summary>How the reconstruction works</summary><p>The two images show different center designs. Original wheel uses a separate hand trace of the first. Layer study overlays the 17 miniatures from the second in reading order, scaled to the same center and radius. The first miniature looks empty. The prime labels are proposed assignments.</p><p>Experiment starts from the second image. For each prime p, the solid orange marker advances by tick mod p positions clockwise from the bottom. Ring 2 switches the center dot on for odd ticks and off for even ticks. Each other layer rotates by the same fraction of a turn. This invented rule lets you explore independent cycles. Neither rotation nor a binary encoding can be established from the screenshots. The thin blue circles are guides.</p></details></footer>
+<script>
+const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59],$=id=>document.getElementById(id)
+const paths=[
+'','M1459 432L1521 468 1583 432M1521 468V540',
+'M1583 432A72 72 0 0 1 1459 504',
+'M1521 325V396M1459 504L1397 540M1583 504L1645 540',
+'M1356 468L1397 396M1604 325L1645 396M1521 611H1604',
+'M1397 396L1438 325M1645 396L1686 468M1438 611H1521',
+'M1335 576L1397 540M1645 540L1707 576M1521 611V682',
+'M1273 468H1356M1686 468H1769M1438 611L1397 683',
+'M1335 289A72 72 0 0 1 1335 361M1335 575A72 72 0 0 1 1335 647M1707 575A72 72 0 0 1 1769 539',
+'M1335 361A72 72 0 0 1 1273 397M1273 539A72 72 0 0 1 1335 575M1459 718A72 72 0 0 1 1521 682',
+'M1273 325L1335 361M1707 361L1769 325M1273 611L1335 575M1707 575L1769 611',
+'M1397 254L1459 218M1645 253L1707 289M1335 647L1397 683M1583 718L1645 682',
+'M1273 468V539M1769 397V468',
+'M1273 325V397M1459 218L1521 182M1707 289L1769 325M1769 539V611',
+'M1769 325V397M1707 647L1769 611M1459 718L1521 754',
+'',
+'M1459 218A72 72 0 1 1 1583 218M1335 647A72 72 0 1 1 1273 539M1583 718A72 72 0 1 1 1459 718']
+const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`
+const layer=i=>i===15?dot(1273,325,39)+dot(1521,182,39):`<path d="${paths[i]}"/>`
+const original='<g transform="scale(4.79) translate(-439 -393)" stroke-width="2.1"><path d="M388 378V364L427 341M413 349L422 364M439 333V379M439 350L452 341 478 356 476 371 492 363M456 364L465 379M491 379V394H473M413 378L405 393 414 408M388 423L427 401M388 423L401 431M422 423H456L464 438 452 446A15 15 0 0 0 426 446M456 423L465 408M453 401L491 423 478 430"/><circle cx="491" cy="423" r="15"/>'+dot(388,364,8)+dot(388,423,8)+'</g>'
+let mode='trace',wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
+const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} ${2*r} ${2*r}" color="#c3ebff" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`
+function turn(i){return mode==='model'?Number(t%BigInt(P[i]))*360/P[i]:0}
+function piece(i){
+if(i===0)return mode==='model' && t%2n===1n ? dot(0,0,39) : ''
+return `<g transform="rotate(${turn(i)}) translate(-1521 -468)">${layer(i)}</g>`}
+let frame=0, phase=0, startTime=0, rotors=[]
+function moveRings(){
+ const distance=Math.min(phase,1-phase)
+ const glow=Math.max(0,1-distance/.22)
+ rotors.forEach((g,i)=>{
+   g.setAttribute('transform','rotate('+phase*360/P[i]+')')
+   const rim=g.querySelector('.passing')
+   if(!rim)return
+   rim.setAttribute('opacity',glow*glow*(3-2*glow))
+   rim.setAttribute('transform','rotate('+(phase>.5?-360/P[i]:0)+')')
+ })
+}
+function animate(now){
+ const elapsed=Math.max(0,now-startTime)
+ if(elapsed>=1000){
+   startTime+=1000
+   if(now-startTime>=1000)startTime=now
+   phase=0
+   step(1n)
+ }else{
+   phase=elapsed/1000
+   moveRings()
+ }
+ frame=requestAnimationFrame(animate)
+}
+function render(){
+let rings='',parts=''
+P.forEach((p,i)=>{
+let b=$('grid').children[i],highlight=i===hot
+b.setAttribute('aria-pressed',on[i]);b.disabled=mode==='source'
+b.innerHTML=svg(445,'<circle r="410" stroke="#38617a" stroke-width="10"/><g stroke-width="18">'+piece(i)+'</g>')+p
+if(on[i])parts+=`<g color="${highlight?'#ffca79':'#c3ebff'}">${piece(i)}</g>`
+if(!wheel)return
+let r=96+i*15.6
+if(mode==='model')rings+='<g class="rotor">'
+rings+=`<g color="${highlight?'#ffca79':'#bfeaff'}" opacity="${!on[i]?.06:highlight||i===16?1:.32}" stroke-width="1.3"><circle r="${r}" opacity=".45"/>`
+for(let k=0;k<p;k++)rings+=`<circle transform="rotate(${k*360/p})" cy="${r}" r="7.4" fill="currentColor" fill-opacity=".28"/>`
+rings+='</g>'
+if(mode==='model'&&on[i])rings+=`<g color="#ff982f" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="#ff982f" stroke-width="2.6" fill="none"/>`
+if(mode==='model')rings+='</g>'
+})
+if(mode==='source')parts=original
+if(wheel&&mode==='model')rings+='<path d="M-10 360H10" stroke="#ffcb71" stroke-width="4"/>'
+let n=wheel?370:455
+$('art').innerHTML=svg(n,rings+`<g transform="scale(${wheel?.208:1})"><circle r="417" stroke="#70b9ed" stroke-width="11" fill="#204761" fill-opacity=".65"/><g opacity=".16" stroke-width="26">${parts}</g>${parts}</g>`)
+rotors=$('art').querySelectorAll('.rotor')
+moveRings()
+$('status').textContent=mode==='source'?'FIRST IMAGE':hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
+$('zoom').textContent=wheel?'Enlarge glyph':'Show rings'
+}
+P.forEach((p,i)=>{let b=document.createElement('button');b.title='Layer '+(i+1)+' · Prime '+p
+b.onclick=()=>{stop();on[i]=!on[i];render()}
+b.onpointerenter=()=>{if(mode!=='source'){hot=i;render()}}
+b.onpointerleave=()=>{hot=-1;render()}
+$('grid').append(b)})
+function stop(){cancelAnimationFrame(frame);frame=0;clearInterval(timer);$('play').textContent='Play';$('build').textContent='Build up'}
+function select(m){stop();phase=0;mode=m;wheel=m!=='trace';hot=-1;on.fill(true)
+for(let k of ['source','trace','model'])$(k).classList.toggle('active',m===k)
+for(let k of ['all','none','build'])$(k).disabled=m==='source'
+$('controls').hidden=m!=='model'
+$('hint').textContent=m==='source'?'The first screenshot has a different glyph. Choose Layer study to explore the second screenshot.':m==='trace'?'Hover to highlight a layer, or tap to toggle it. The first circle is blank in the reference. Prime labels are inferred.':'Watch the gold mark at six o’clock. Once per second, a dot from every ring lines up there and the glyph changes. The center dot appears on odd ticks. Tick 0 restores the traced geometry.'
+render()}
+for(let m of ['source','trace','model'])$(m).onclick=()=>select(m)
+$('zoom').onclick=()=>{wheel=!wheel;render()}
+for(let k of ['all','none'])$(k).onclick=()=>{stop();on.fill(k==='all');render()}
+$('build').onclick=()=>{let running=$('build').textContent==='Pause';stop();if(running)return;on.fill(false);render();let i=0;$('build').textContent='Pause';timer=setInterval(()=>{on[i++]=true;render();if(i===17)stop()},390)}
+function step(d){phase=0;t=t+d<0n?0n:t+d;$('tick').value=t;render()}
+$('tick').oninput=e=>{stop();phase=0;e.target.value=e.target.value.replace(/\D/g,'');t=BigInt(e.target.value);render()}
+$('next').onclick=()=>{startTime=performance.now();step(1n)};$('prev').onclick=()=>{startTime=performance.now();step(-1n)}
+$('play').onclick=()=>{let running=$('play').textContent==='Pause';stop();if(!running){$('play').textContent='Pause';startTime=performance.now()-phase*1000;frame=requestAnimationFrame(animate)}}
+$('save').onclick=()=>{let a=document.createElement('a'),s=$('art').firstChild.cloneNode(true);s.style.background='#081725';a.href=URL.createObjectURL(new Blob([s.outerHTML],{type:'image/svg+xml'}));a.download='primes-'+mode+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+select('trace')
+</script></html>
