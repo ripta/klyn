@@ -8,13 +8,13 @@
 #themeToggle::before{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--act);transition:transform .3s}
 [data-theme=dark] #themeToggle::before{transform:translateX(30px)}
 </style>
-<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=alternate>Alternate glyph</button><button id=layers>Layer study</button><button id=model>Experiment</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
+<header><div><small>17 PRIMES, 17 LAYERS, ONE GLYPH</small><h1>Ring of primes</h1></div><nav><button id=alternate>Alternate glyph</button><button id=layers>Layers</button><button id=model>Clock</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
 <div id=controls hidden><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav></div>
 <main><article><div id=art></div><nav><button id=zoom></button><output id=status></output><button id=save>Save SVG ↓</button></nav></article>
 <section><nav><small>17 LAYERS</small><div><button id=all>All</button> <button id=none>None</button> <button id=build>Build up</button></div></nav>
 <div id=grid></div><p id=hint></p>
 </section></main>
-<footer><details><summary>How it works</summary><p>The glyph is 17 layers drawn on top of each other, one for each prime from 2 to 59. In Layer study, the layer for 2 is empty.</p><p>In Experiment, the solid orange marker for each prime p sits tick mod p positions clockwise from the bottom. The layer for 2 switches the center dot on for odd ticks and off for even ticks. Each other layer rotates by the same fraction of a turn. The thin circles are guides.</p></details></footer>
+<footer><details><summary>How it works</summary><p>The glyph is a stack of 17 layers. Each layer belongs to one prime, from 2 to 59. Each prime also has a ring around the glyph, with that many dots. The ring for 2 is innermost and the ring for 59 is outermost.</p><p>The clock counts in ticks. On each tick, the orange marker on every ring moves one dot clockwise. The marker for prime p is back at the bottom every p ticks, so its position is the tick number mod p.</p><p>Each layer turns with its marker. The layer for 5 makes a fifth of a turn per tick, and the layer for 59 makes a fifty-ninth. The layer for 2 is a center dot that shows on odd ticks and hides on even ticks.</p><p>Small rings repeat quickly and large rings repeat slowly. Because the ring sizes are different primes, all the markers return to the bottom together only after 2 × 3 × 5 × … × 59 ticks. That is 1,922,760,350,154,212,639,070 ticks. Until then, no combination of marker positions repeats.</p></details></footer>
 <script>
 const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59],$=id=>document.getElementById(id)
 const paths=[
@@ -103,7 +103,7 @@ function select(m){stop();phase=0;mode=m;wheel=m!=='layers';hot=-1;on.fill(true)
 for(let k of ['alternate','layers','model'])$(k).classList.toggle('active',m===k)
 for(let k of ['all','none','build'])$(k).disabled=m==='alternate'
 $('controls').hidden=m!=='model'
-$('hint').textContent=m==='alternate'?'This glyph is a single drawing. Choose Layer study to explore one layer at a time.':m==='layers'?'Hover to highlight a layer, or tap to toggle it. The first layer is empty.':'Watch the gold mark at six o’clock. Once per second, a dot from every ring lines up there and the glyph changes. The center dot appears on odd ticks. Tick 0 restores the starting glyph.'
+$('hint').textContent=m==='alternate'?'This glyph is one fixed drawing, so it has no layers to toggle and does not change with the clock. Each ring around it has a prime number of dots, from 2 on the innermost ring to 59 on the outermost.':m==='layers'?'Each tile is one layer of the glyph, labeled with its prime. Hover to highlight a layer, or tap to toggle it. The layer for 2 is empty here because its dot only shows on odd clock ticks.':'Press Play to advance one tick per second. On each tick, every orange marker moves one dot clockwise and its layer turns with it. A marker at the gold line means the tick is divisible by that prime. At tick 0, all the markers are there.'
 render()}
 for(let m of ['alternate','layers','model'])$(m).onclick=()=>select(m)
 $('zoom').onclick=()=>{wheel=!wheel;render()}
