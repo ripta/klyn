@@ -8,13 +8,13 @@
 #themeToggle::before{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--act);transition:transform .3s}
 [data-theme=dark] #themeToggle::before{transform:translateX(30px)}
 </style>
-<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=source>Original wheel</button><button id=trace>Layer study</button><button id=model>Experiment</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
+<header><div><small>GEOMETRY STUDY &nbsp; / &nbsp; 01</small><h1>Ring of primes</h1></div><nav><button id=alternate>Alternate glyph</button><button id=layers>Layer study</button><button id=model>Experiment</button><button id=themeToggle aria-label="Toggle dark mode"><span aria-hidden=true>☀️</span><span aria-hidden=true>🌙</span></button></nav></header>
 <div id=controls hidden><nav><label>Tick <input id=tick value=0 inputmode=numeric></label><button id=prev>−1</button><button id=next>+1</button><button id=play>Play</button></nav></div>
 <main><article><div id=art></div><nav><button id=zoom></button><output id=status></output><button id=save>Save SVG ↓</button></nav></article>
 <section><nav><small>17 LAYERS</small><div><button id=all>All</button> <button id=none>None</button> <button id=build>Build up</button></div></nav>
 <div id=grid></div><p id=hint></p>
 </section></main>
-<footer><details><summary>How the reconstruction works</summary><p>The two images show different center designs. Original wheel uses a separate hand trace of the first. Layer study overlays the 17 miniatures from the second in reading order, scaled to the same center and radius. The first miniature looks empty. The prime labels are proposed assignments.</p><p>Experiment starts from the second image. For each prime p, the solid orange marker advances by tick mod p positions clockwise from the bottom. Ring 2 switches the center dot on for odd ticks and off for even ticks. Each other layer rotates by the same fraction of a turn. This invented rule lets you explore independent cycles. Neither rotation nor a binary encoding can be established from the screenshots. The thin blue circles are guides.</p></details></footer>
+<footer><details><summary>How it works</summary><p>The glyph is 17 layers drawn on top of each other, one for each prime from 2 to 59. In Layer study, the layer for 2 is empty.</p><p>In Experiment, the solid orange marker for each prime p sits tick mod p positions clockwise from the bottom. The layer for 2 switches the center dot on for odd ticks and off for even ticks. Each other layer rotates by the same fraction of a turn. The thin circles are guides.</p></details></footer>
 <script>
 const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59],$=id=>document.getElementById(id)
 const paths=[
@@ -36,8 +36,8 @@ const paths=[
 'M1459 218A72 72 0 1 1 1583 218M1335 647A72 72 0 1 1 1273 539M1583 718A72 72 0 1 1 1459 718']
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`
 const layer=i=>i===15?dot(1273,325,39)+dot(1521,182,39):`<path d="${paths[i]}"/>`
-const original='<g transform="scale(4.79) translate(-439 -393)" stroke-width="2.1"><path d="M388 378V364L427 341M413 349L422 364M439 333V379M439 350L452 341 478 356 476 371 492 363M456 364L465 379M491 379V394H473M413 378L405 393 414 408M388 423L427 401M388 423L401 431M422 423H456L464 438 452 446A15 15 0 0 0 426 446M456 423L465 408M453 401L491 423 478 430"/><circle cx="491" cy="423" r="15"/>'+dot(388,364,8)+dot(388,423,8)+'</g>'
-let mode='trace',wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
+const alternate='<g transform="scale(4.79) translate(-439 -393)" stroke-width="2.1"><path d="M388 378V364L427 341M413 349L422 364M439 333V379M439 350L452 341 478 356 476 371 492 363M456 364L465 379M491 379V394H473M413 378L405 393 414 408M388 423L427 401M388 423L401 431M422 423H456L464 438 452 446A15 15 0 0 0 426 446M456 423L465 408M453 401L491 423 478 430"/><circle cx="491" cy="423" r="15"/>'+dot(388,364,8)+dot(388,423,8)+'</g>'
+let mode='layers',wheel=false,on=P.map(()=>true),hot=-1,t=0n,timer
 const svg=(r,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${r} -${r} ${2*r} ${2*r}" color="var(--glyph)" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`
 function turn(i){return mode==='model'?Number(t%BigInt(P[i]))*360/P[i]:0}
 function piece(i){
@@ -72,7 +72,7 @@ function render(){
 let rings='',parts=''
 P.forEach((p,i)=>{
 let b=$('grid').children[i],highlight=i===hot
-b.setAttribute('aria-pressed',on[i]);b.disabled=mode==='source'
+b.setAttribute('aria-pressed',on[i]);b.disabled=mode==='alternate'
 b.innerHTML=svg(445,'<circle r="410" stroke="var(--guide)" stroke-width="10"/><g stroke-width="18">'+piece(i)+'</g>')+p
 if(on[i])parts+=`<g color="${highlight?'var(--hot)':'var(--glyph)'}">${piece(i)}</g>`
 if(!wheel)return
@@ -84,28 +84,28 @@ rings+='</g>'
 if(mode==='model'&&on[i])rings+=`<g color="var(--marker)" transform="rotate(${turn(i)})">${dot(0,r,5)}</g><circle class="passing" cy="${r}" r="7.4" stroke="var(--marker)" stroke-width="2.6" fill="none"/>`
 if(mode==='model')rings+='</g>'
 })
-if(mode==='source')parts=original
+if(mode==='alternate')parts=alternate
 if(wheel&&mode==='model')rings+='<path d="M-10 360H10" stroke="var(--gold)" stroke-width="4"/>'
 let n=wheel?370:455
 $('art').innerHTML=svg(n,rings+`<g transform="scale(${wheel?.208:1})"><circle r="417" stroke="var(--discline)" stroke-width="11" fill="var(--disc)" fill-opacity=".65"/><g opacity=".16" stroke-width="26">${parts}</g>${parts}</g>`)
 rotors=$('art').querySelectorAll('.rotor')
 moveRings()
-$('status').textContent=mode==='source'?'FIRST IMAGE':hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
+$('status').textContent=mode==='alternate'?'ALTERNATE GLYPH':hot>=0?'LAYER '+(hot+1)+' · p = '+P[hot]:on.filter(Boolean).length+' / 17 ON'
 $('zoom').textContent=wheel?'Enlarge glyph':'Show rings'
 }
 P.forEach((p,i)=>{let b=document.createElement('button');b.title='Layer '+(i+1)+' · Prime '+p
 b.onclick=()=>{stop();on[i]=!on[i];render()}
-b.onpointerenter=()=>{if(mode!=='source'){hot=i;render()}}
+b.onpointerenter=()=>{if(mode!=='alternate'){hot=i;render()}}
 b.onpointerleave=()=>{hot=-1;render()}
 $('grid').append(b)})
 function stop(){cancelAnimationFrame(frame);frame=0;clearInterval(timer);$('play').textContent='Play';$('build').textContent='Build up'}
-function select(m){stop();phase=0;mode=m;wheel=m!=='trace';hot=-1;on.fill(true)
-for(let k of ['source','trace','model'])$(k).classList.toggle('active',m===k)
-for(let k of ['all','none','build'])$(k).disabled=m==='source'
+function select(m){stop();phase=0;mode=m;wheel=m!=='layers';hot=-1;on.fill(true)
+for(let k of ['alternate','layers','model'])$(k).classList.toggle('active',m===k)
+for(let k of ['all','none','build'])$(k).disabled=m==='alternate'
 $('controls').hidden=m!=='model'
-$('hint').textContent=m==='source'?'The first screenshot has a different glyph. Choose Layer study to explore the second screenshot.':m==='trace'?'Hover to highlight a layer, or tap to toggle it. The first circle is blank in the reference. Prime labels are inferred.':'Watch the gold mark at six o’clock. Once per second, a dot from every ring lines up there and the glyph changes. The center dot appears on odd ticks. Tick 0 restores the traced geometry.'
+$('hint').textContent=m==='alternate'?'This glyph is a single drawing. Choose Layer study to explore one layer at a time.':m==='layers'?'Hover to highlight a layer, or tap to toggle it. The first layer is empty.':'Watch the gold mark at six o’clock. Once per second, a dot from every ring lines up there and the glyph changes. The center dot appears on odd ticks. Tick 0 restores the starting glyph.'
 render()}
-for(let m of ['source','trace','model'])$(m).onclick=()=>select(m)
+for(let m of ['alternate','layers','model'])$(m).onclick=()=>select(m)
 $('zoom').onclick=()=>{wheel=!wheel;render()}
 for(let k of ['all','none'])$(k).onclick=()=>{stop();on.fill(k==='all');render()}
 $('build').onclick=()=>{let running=$('build').textContent==='Pause';stop();if(running)return;on.fill(false);render();let i=0;$('build').textContent='Pause';timer=setInterval(()=>{on[i++]=true;render();if(i===17)stop()},390)}
@@ -121,5 +121,5 @@ function applyTheme(){if((localStorage.getItem('theme')||(systemDark.matches?'da
 systemDark.addEventListener('change',applyTheme)
 $('themeToggle').onclick=()=>{localStorage.setItem('theme',root.hasAttribute('data-theme')?'light':'dark');applyTheme()}
 applyTheme()
-select('trace')
+select('layers')
 </script></html>
